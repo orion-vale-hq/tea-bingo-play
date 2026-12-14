@@ -1591,9 +1591,16 @@ window.BINGO_FOX_IMAGE = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQABLAEsAAD/4QC
     const videoNote = document.getElementById('video-note');
     const videoCloseBtn = document.getElementById('video-close');
 
+    const videoNoteDefault = videoNote ? videoNote.textContent : '';
+    let videoFailed = false;
+
     function openVideoModal() {
-      if (!videoEl.getAttribute('src')) {
+      if (videoFailed || !videoEl.getAttribute('src')) {
+        // First open, or a retry after a failed load: (re)request the file.
+        videoFailed = false;
+        videoNote.textContent = videoNoteDefault;
         videoEl.setAttribute('src', STORY_VIDEO_URL);
+        videoEl.load();
       }
       videoModal.hidden = false;
       const started = videoEl.play();
@@ -1614,6 +1621,7 @@ window.BINGO_FOX_IMAGE = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQABLAEsAAD/4QC
         if (e.target === videoModal) closeVideoModal();
       });
       videoEl.addEventListener('error', function () {
+        videoFailed = true;
         videoNote.textContent = 'Не вдалося завантажити відео. Перевірте інтернет і спробуйте ще раз.';
       });
     }
