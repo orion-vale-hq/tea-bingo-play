@@ -690,6 +690,38 @@ input {
   }
 }
 
+/* Story video */
+.ctrl-video {
+  background: #f7e3b0;
+  color: #12343b;
+  border-color: #f0b446;
+}
+
+.ctrl-video:hover {
+  background: #fff1cc;
+}
+
+.video-modal-card {
+  width: min(94vw, 1500px, calc((100vh - 150px) * 16 / 9));
+  max-width: none;
+  padding: clamp(10px, 1.2vw, 18px);
+}
+
+.story-video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  border-radius: 12px;
+}
+
+.video-note {
+  margin: 8px 0 0;
+  font-size: clamp(12px, 0.9vw, 15px);
+  opacity: 0.8;
+  text-align: center;
+}
+
 </style>
 </head>
 <body>
@@ -751,6 +783,9 @@ input {
       </section>
 
       <div class="controls-panel">
+        <button id="btn-video" type="button" class="ctrl-btn ctrl-video">
+          🎬 Переглянути відеопригоду
+        </button>
         <button id="btn-undo" type="button" class="ctrl-btn ctrl-secondary" disabled>
           ↩ Скасувати хід
         </button>
@@ -781,6 +816,18 @@ input {
       <h2 id="modal-question-text" class="modal-question-text"></h2>
       <div id="modal-options" class="modal-options"></div>
       <div id="modal-feedback" class="modal-feedback" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <!-- Story Video Modal -->
+  <div id="video-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="video-title" hidden>
+    <div class="modal-card video-modal-card">
+      <div class="modal-top-bar">
+        <span id="video-title" class="modal-badge">Чарівна історія чаю</span>
+        <button id="video-close" type="button" class="modal-close-btn" aria-label="Закрити відео">✕</button>
+      </div>
+      <video id="story-video" class="story-video" controls preload="none" playsinline></video>
+      <p id="video-note" class="video-note">Для перегляду відео потрібен інтернет. Відповіді на всі запитання звучать у цій історії.</p>
     </div>
   </div>
 
@@ -820,6 +867,7 @@ window.BINGO_FOX_IMAGE = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQABLAEsAAD/4QC
   const GRID_SIZE = 5;
   const TOTAL_CELLS = 25;
   const FREE_CELL_INDEX = 12;
+  const STORY_VIDEO_URL = 'https://orion-vale-hq.github.io/tea-bingo-play/film.mp4';
   const STORAGE_KEY = 'tea_bingo_board_state_v1';
 
   const DEFAULT_TEAM_NAMES = ['Команда Лисенят', 'Команда Дракончиків'];
@@ -1536,9 +1584,45 @@ window.BINGO_FOX_IMAGE = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQABLAEsAAD/4QC
       });
     }
 
+    // Story video: streamed from the game's site, so the offline file needs internet for it.
+    const videoBtn = document.getElementById('btn-video');
+    const videoModal = document.getElementById('video-modal');
+    const videoEl = document.getElementById('story-video');
+    const videoNote = document.getElementById('video-note');
+    const videoCloseBtn = document.getElementById('video-close');
+
+    function openVideoModal() {
+      if (!videoEl.getAttribute('src')) {
+        videoEl.setAttribute('src', STORY_VIDEO_URL);
+      }
+      videoModal.hidden = false;
+      const started = videoEl.play();
+      if (started && typeof started.catch === 'function') {
+        started.catch(function () { /* autoplay refused: the teacher presses play */ });
+      }
+    }
+
+    function closeVideoModal() {
+      videoEl.pause();
+      videoModal.hidden = true;
+    }
+
+    if (videoBtn && videoModal && videoEl) {
+      videoBtn.addEventListener('click', openVideoModal);
+      videoCloseBtn.addEventListener('click', closeVideoModal);
+      videoModal.addEventListener('click', function (e) {
+        if (e.target === videoModal) closeVideoModal();
+      });
+      videoEl.addEventListener('error', function () {
+        videoNote.textContent = 'Не вдалося завантажити відео. Перевірте інтернет і спробуйте ще раз.';
+      });
+    }
+
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
-        if (!questionModal.hidden && !isLocked) {
+        if (videoModal && !videoModal.hidden) {
+          closeVideoModal();
+        } else if (!questionModal.hidden && !isLocked) {
           closeQuestionModal();
         } else if (!confirmModal.hidden) {
           closeConfirmModal();
